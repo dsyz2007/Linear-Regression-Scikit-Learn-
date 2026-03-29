@@ -14,15 +14,28 @@ import pandas as pd
 data['MA10'] = data['Close'].rolling(10).mean() #create new column in DataFrame for 10-day moving average because yfinance's data does not contain the 10MA indicator by default
 data['MA50'] = data['Close'].rolling(50).mean() #create new column in DataFrame for 50-day moving average because yfinance's data does not contain the 50MA indicator by default
 
+data['Returns'] = data['Close'].pct_change() #percentage change, captures momentum of stock price
+data['Volatility'] = data['Returns'].rolling(window=10).std() # ".std()" is standard deviation
+
+delta = data['Close'].diff() #calc difference between consecutive days
+gain = (delta.where(delta > 0, 0)).rolling(window=14).mean() #keep gains, replace losses with 0 (nullify losses)
+loss = (-delta.where(delta < 0, 0)).rolling(window=14).mean() #keep losses, replace gains with 0 (nullify gains)
+rs = gain / loss
+data['RSI'] = 100 - (100 / (1 + rs))
+
+exp1 = data['Close'].ewm(span=12, adjust=False).mean() #12-day Exponential Moving Average (EMA12)
+exp2 = data['Close'].ewm(span=26, adjust=False).mean() #26-day Exponential Moving Average (EMA26)
+data['MACD'] = exp1 - exp2 #MACD is "Moving Averages Convergence Divergence" (captures relationship between trends of Moving Averages)
+
 data = data.dropna() #removes rows with missing values (NaN) which can occur due to the rolling mean calculations at the beginning of the dataset (e.g. calculating 10-day moving average for Day 7 will return NaN row)
 
 #X is input variables, Y is output
-X = data[['Open', 'High', 'Low', 'Close', 'Volume', 'MA10', 'MA50']] #features for the model (input variables)
-shift_days = 5 
-Y = data['Close'].shift(-shift_days) #"-shift_days" means that data is shifted up by 5 (a side effect is that the last 5 rows will be NaN), target variable (output variable) which is the closing price shifted 63 days into the future (i.e. the closing price 1 week from now) [Btw, there are approximately 5 trading days a week]
+X = data[['Open', 'High', 'Low', 'Close', 'Volume', 'MA10', 'MA50', 'Returns', 'Volatility', 'RSI', 'MACD']] #features for the model (input variables)
+shift_days = 21 
+Y = data['Close'].shift(-shift_days) #"-shift_days" means that data is shifted up by 21 (a side effect is that the last 21 rows will be NaN), target variable (output variable) which is the closing price shifted 63 days into the future (i.e. the closing price 1 month from now) [Btw, there are approximately 21 trading days a month]
 
-X = X.iloc[:-shift_days] #delete last 5 rows (Alternative: X = X[:-shift_days] works exactly the same too in this case)
-Y = Y.iloc[:-shift_days] #delete last 5 rows (Alternative: Y = Y[:-shift_days] works exactly the same too in this case)
+X = X.iloc[:-shift_days] #delete last 21 rows (Alternative: X = X[:-shift_days] works exactly the same too in this case)
+Y = Y.iloc[:-shift_days] #delete last 21 rows (Alternative: Y = Y[:-shift_days] works exactly the same too in this case)
 
 
 #Step 3: Split data
@@ -57,27 +70,3 @@ r2 = r2_score(Y_test, Y_pred) #calc R² Score
 
 print("Mean Absolute Error:", mae)
 print("R² Score:", r2)
-
-'''
-My Current Accuracy:
-
-For S&P500 SPY ticker:
-Mean Absolute Error: 8.09247881250013
-R² Score: 0.9897888796589889
-
-For Nasdaq QQQ ticker:
-Mean Absolute Error: 9.288033501336555
-R² Score: 0.9888339124481522
-
-For META ticker:
-Mean Absolute Error: 20.295699071777833
-R² Score: 0.963674615616803
-
-For MSFT ticker:
-Mean Absolute Error: 9.906849528788497
-R² Score: 0.9784812615728068
-
-For AMZN Ticker:
-Mean Absolute Error: 5.93257811268558
-R² Score: 0.9711263543127868
-'''
