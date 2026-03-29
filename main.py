@@ -59,7 +59,25 @@ print("Mean Absolute Error:", mae)
 print("R² Score:", r2)
 
 '''
-My Current Accuracy (for S&P500 SPY ticker):
+My Current Accuracy:
+
+For S&P500 SPY ticker:
 Mean Absolute Error: 8.09247881250013
 R² Score: 0.9897888796589889
+
+For Nasdaq QQQ ticker:
+Mean Absolute Error: 9.288033501336555
+R² Score: 0.9888339124481522
+
+For META ticker:
+Mean Absolute Error: 20.295699071777833
+R² Score: 0.963674615616803
+
+For MSFT ticker:
+Mean Absolute Error: 9.906849528788497
+R² Score: 0.9784812615728068
+
+For AMZN Ticker:
+Mean Absolute Error: 5.93257811268558
+R² Score: 0.9711263543127868
 '''
